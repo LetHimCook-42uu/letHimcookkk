@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+
+
+<!-- ✍️ Handwriting Font -->
+
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+
+
+
+<style>
+
+body {
+
+  margin: 0;
+
+  background: black;
+
+  overflow: hidden;
+
+  font-family: 'Patrick Hand', cursive;
+
+}
+
+
+
+/* 📖 Scene */
+
+.scene {
+
+  width: 240px;
+
+  height: 360px;
+
+  position: absolute;
+
+  top: 50%;
+
+  left: 50%;
+
+  transform: translate(-50%, -50%);
+
+  perspective: 2000px;
+
+}
+
+
+
+.book {
+
+  width: 100%;
+
+  height: 100%;
+
+  position: relative;
+
+}
+
+
+
+/* 📄 Page */
+
+.page {
+
+  position: absolute;
+
+  width: 100%;
+
+  height: 100%;
+
+  background: #f5e6c8;
+
+  border-radius: 10px;
+
+  padding: 18px;
+
+  transform-origin: left;
+
+  transition: transform 1s;
+
+  backface-visibility: hidden;
+
+  box-shadow: 0 0 15px rgba(0,0,0,0.3);
+
+}
+
+
+
+.page.flipped {
+
+  transform: rotateY(-180deg);
+
+}
+
+
+
+/* lines */
+
+.page::before {
+
+  content: "";
+
+  position: absolute;
+
+  width: 100%;
+
+  height: 100%;
+
+  background: repeating-linear-gradient(
+
+    transparent,
+
+    transparent 22px,
+
+    rgba(0,0,0,0.1) 23px
+
+  );
+
+}
+
+
+
+/* text */
+
+p {
+
+  font-size: 14px;
+
+  line-height: 1.6;
+
+  color: #3b2f1e;
+
+}
+
+
+
+/* button */
+
+.next {
+
+  position: absolute;
+
+  bottom: 10px;
+
+  right: 10px;
+
+  padding: 6px 10px;
+
+  border: none;
+
+  background: rgba(0,0,0,0.15);
+
+  border-radius: 6px;
+
+  cursor: pointer;
+
+}
+
+
+
+/* 🎧 player */
+
+.player {
+
+  position: fixed;
+
+  bottom: 20px;
+
+  right: 20px;
+
+  width: 60px;
+
+  height: 60px;
+
+  border-radius: 50%;
+
+  background: rgba(255,255,255,0.2);
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  transition: 0.4s;
+
+}
+
+
+
+.player.expanded {
+
+  width: 260px;
+
+  height: 150px;
+
+  border-radius: 15px;
+
+  flex-direction: column;
+
+}
+
+
+
+.player iframe {
+
+  display: none;
+
+  width: 100%;
+
+  height: 100%;
+
+}
+
+
+
+.player.expanded iframe {
+
+  display: block;
+
+}
+
+
+
+.player button {
+
+  background: none;
+
+  border: none;
+
+  font-size: 22px;
+
+}
+
+</style>
+
+</head>
+
+
+
+<body>
+
+
+
+<div class="scene">
+
+<div class="book" id="book"></div>
+
+</div>
+
+
+
+<!-- 🔊 Flip Sound -->
+
+<audio id="flipSound" src="https://www.soundjay.com/page-flip-01a.mp3"></audio>
+
+
+
+<!-- 🎧 Player -->
+
+<div class="player" id="player">
+
+<button onclick="toggle()">🎧</button>
+
+<iframe src="https://www.youtube.com/embed/9T-Zbxg9X_4?autoplay=1&loop=1&playlist=9T-Zbxg9X_4"></iframe>
+
+</div>
+
+
+
+<script>
+
+
+
+/* 📖 FULL CONTENT */
+
+const content = [
+
+
+
+`Aap kitaabon me itni kho jaati hain, Pragati,
+
+Jaise duniya hi wahan ruk jaati hai.
+
+
+
+Aur main… bas itna jaanta hoon,
+
+Meri duniya to aap par hi ruk jaati hai.`,
+
+
+
+`Pragati, aapka “study time” kabhi khatam nahi hota,
+
+Aur mera “aapko miss karna” bhi nahi.
+
+
+
+Aap future bana rahi hain apna,
+
+Aur main… us future me apni jagah dhoond raha hoon.`,
+
+
+
+`Aap formulas yaad karti rehti hain, Pragati,
+
+Aur main aapka naam.
+
+
+
+Aapke liye exams important hain,
+
+Aur mere liye… aapka ek salaam.`,
+
+
+
+`Pragati, aap busy rehti hain apni padhai me,
+
+Par dil fir bhi aapko hi dhoondta hai.
+
+
+
+Aapka ek chhota sa message,
+
+Mera poora din khoobsurat kar deta hai.`,
+
+
+
+`Aap kehti hain “abhi time nahi hai”, Pragati,
+
+Aur main kehta hoon “thoda sa hi sahi”.
+
+
+
+Phir sochta hoon…
+
+Aapka sapna poora ho, bas wahi sabse sahi.`,
+
+
+
+`Pragati, aapki duniya me notes aur books hain,
+
+Meri duniya me sirf aap.
+
+
+
+Aap top karne me busy hain,
+
+Aur main… aapko sochne me nonstop.`,
+
+
+
+`Aap sapne likh rahi hain apne future ke, Pragati,
+
+Aur main unhe padh raha hoon chupke se.
+
+
+
+Aap aaj busy hain padhai me,
+
+Par kal… shayad baat ho jaye thodi si 💙`,
+
+
+
+`Wo kitaabon me khoyi rehti hai
+
+Panno se hi baatein karti hai.
+
+Main chat kholkar baitha rehta hoon,
+
+Wo “online” hokar bhi chup rehti hai.
+
+Uski duniya me sawaal bahut hain,
+
+Aur mere hisse khayaal bahut hain.
+
+Wo sapno ko sach banane me lagi hai,
+
+Main uske ek message ke intezaar me atka hoon.
+
+Kabhi socha tha baatein lambi hongi,
+
+Raatein chhoti aur hasi gehri hongi…
+
+Par ab uski “study time” chalti hai,
+
+Aur meri “waiting” hi theharti hai.
+
+Par sach kahun to gussa nahi aata,
+
+Uski mehnat pe dil garv se bhar jaata.
+
+Wo jo aaj kitaabon me uljhi hai,
+
+Kal wahi meri sabse badi kahani ban jayegi.
+
+Bas ek khwahish hai chhoti si—
+
+Jab wo sab kuch paa legi,
+
+To kabhi fursat me yaad karke
+
+Muskura degi… mere liye`
+
+];
+
+
+
+/* create pages */
+
+const book = document.getElementById("book");
+
+
+
+content.forEach((text, i) => {
+
+  let page = document.createElement("div");
+
+  page.className = "page";
+
+  page.style.zIndex = content.length - i;
+
+
+
+  page.innerHTML = `<p>${text}</p>` +
+
+  (i !== content.length - 1 ? `<button class="next" onclick="flip()">Next</button>` : "");
+
+
+
+  book.appendChild(page);
+
+});
+
+
+
+/* flip */
+
+let pages = document.querySelectorAll(".page");
+
+let current = 0;
+
+
+
+function flip(){
+
+  document.getElementById("flipSound").play();
+
+
+
+  if(current < pages.length){
+
+    pages[current].style.zIndex = current;
+
+    pages[current].classList.add("flipped");
+
+    current++;
+
+  }
+
+}
+
+
+
+/* player */
+
+function toggle(){
+
+  document.getElementById("player").classList.toggle("expanded");
+
+}
+
+</script>
+
+
+
+</body>
+
+</html>
